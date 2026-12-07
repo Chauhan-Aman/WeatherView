@@ -7,24 +7,22 @@ import FutureForeCastCard from "./components/FutureForeCastCard";
 
 function App() {
   const weather = useWeather();
+  const fetchCurrentUserLocationData = weather?.fetchCurrentUserLocationData;
 
   useEffect(() => {
-    weather.fetchCurrentUserLocationData();
-    //eslint-disable-next-line
-  }, []);
+    fetchCurrentUserLocationData?.();
+  }, [fetchCurrentUserLocationData]);
 
   return (
     <>
       <div className="weather-container">
-        <div className="inner-container CurrentForecastCard ">
+        <div className="inner-container CurrentForecastCard">
           <CurrentForecastCard />
         </div>
         <div className="inner-container FutureForeCastCard">
           <FutureForeCastCard />
         </div>
       </div>
-
-
     </>
   );
 }

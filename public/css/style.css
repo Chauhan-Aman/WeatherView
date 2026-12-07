@@ -23,6 +23,7 @@
     padding: 2rem;
     text-align: center;
     background-color: black;
+    overflow-y: auto;
 }
 
 .CurrentForecastCard{
@@ -91,6 +92,7 @@
     border: 2px solid #D2AE6D;
     letter-spacing: 5px;
     width: 150px;
+    flex-shrink: 0;
     cursor: pointer;
 }
 
@@ -118,6 +120,7 @@
     letter-spacing: 2px;
     width: 160px;
     font-size: 12px;
+    overflow-wrap: break-word;
 }
 
 .date-card{
@@ -158,6 +161,7 @@
     width: 100%;
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: center;
     align-items: center;
 }

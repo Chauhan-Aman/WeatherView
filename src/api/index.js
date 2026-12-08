@@ -1,5 +1,9 @@
 const API_KEY =
-  process.env.REACT_APP_WEATHER_API_KEY || "f577aaf1208f4e7e9d825104230211";
+  import.meta.env.REACT_APP_WEATHER_API_KEY ||
+  (typeof process !== "undefined"
+    ? process.env?.REACT_APP_WEATHER_API_KEY
+    : undefined) ||
+  "f577aaf1208f4e7e9d825104230211";
 const BASE_API_URL = "https://api.weatherapi.com/v1";
 
 const fetchWeatherJson = async (endpoint, query, { includeAqi = true, signal } = {}) => {

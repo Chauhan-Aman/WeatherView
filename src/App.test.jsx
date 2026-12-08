@@ -1,4 +1,5 @@
 import React from "react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
@@ -78,10 +79,10 @@ const jsonResponse = (body, ok = true, status = 200) =>
 
 describe("WeatherView App", () => {
   const originalGeolocation = navigator.geolocation;
-  const originalFetch = global.fetch;
+  const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   afterEach(() => {
@@ -89,7 +90,7 @@ describe("WeatherView App", () => {
       configurable: true,
       value: originalGeolocation,
     });
-    global.fetch = originalFetch;
+    globalThis.fetch = originalFetch;
   });
 
   test("falls back to auto:ip when browser geolocation is unavailable and renders without broken alt text", async () => {
@@ -98,7 +99,7 @@ describe("WeatherView App", () => {
       value: undefined,
     });
 
-    global.fetch = jest.fn(() => jsonResponse(makeForecastPayload()));
+    globalThis.fetch = vi.fn(() => jsonResponse(makeForecastPayload()));
 
     render(
       <WeatherProvider>
@@ -113,7 +114,7 @@ describe("WeatherView App", () => {
     expect(await screen.findByText("16 ° C")).toBeInTheDocument();
     expect(screen.getByText("New Delhi, Delhi India")).toBeInTheDocument();
     expect(screen.getByText("Date: 2026-12-07")).toBeInTheDocument();
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       expect.stringContaining("q=auto%3Aip"),
       expect.any(Object)
     );
@@ -123,13 +124,13 @@ describe("WeatherView App", () => {
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
       value: {
-        getCurrentPosition: jest.fn((_, errorCb) => {
+        getCurrentPosition: vi.fn((_, errorCb) => {
           errorCb({ code: 1, message: "User denied Geolocation" });
         }),
       },
     });
 
-    global.fetch = jest.fn(() =>
+    globalThis.fetch = vi.fn(() =>
       jsonResponse(
         makeForecastPayload({
           name: "Singapore",
@@ -154,17 +155,18 @@ describe("WeatherView App", () => {
   });
 
   test("supports autocomplete selection via WeatherAPI fallback, preserves city on Refresh, and guards empty/failed searches", async () => {
+    const user = userEvent.setup();
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
       value: {
-        getCurrentPosition: jest.fn((successCb) => {
+        getCurrentPosition: vi.fn((successCb) => {
           successCb({ coords: { latitude: 28.6, longitude: 77.2 } });
         }),
       },
     });
 
     let refreshCount = 0;
-    global.fetch = jest.fn((url) => {
+    globalThis.fetch = vi.fn((url) => {
       if (url.includes("/search.json")) {
         if (url.includes("q=InvalidCity")) {
           return jsonResponse([]);
@@ -211,7 +213,7 @@ describe("WeatherView App", () => {
     expect(await screen.findByText("16 ° C")).toBeInTheDocument();
 
     // Clicking Search with nothing selected or typed should not wipe weather data
-    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    await user.click(screen.getByRole("button", { name: "Search" }));
     expect(screen.getByText("16 ° C")).toBeInTheDocument();
     expect(
       screen.getByText("Please select or enter a city first.")
@@ -219,29 +221,29 @@ describe("WeatherView App", () => {
 
     // Type into AsyncPaginate dropdown and pick Tokyo
     const combobox = screen.getByRole("combobox");
-    await userEvent.type(combobox, "Tokyo");
+    await user.type(combobox, "Tokyo");
 
     const tokyoOption = await screen.findByText(
       "Tokyo, Tokyo, Japan",
       {},
       { timeout: 3000 }
     );
-    await userEvent.click(tokyoOption);
-    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    await user.click(tokyoOption);
+    await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(await screen.findByText("11 ° C")).toBeInTheDocument();
     expect(screen.getByText("Tokyo, Tokyo Japan")).toBeInTheDocument();
 
     // Clicking Refresh re-fetches Tokyo coordinates in-place instead of reloading page
-    await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await user.click(screen.getByRole("button", { name: "Refresh" }));
     expect(await screen.findByText("12 ° C")).toBeInTheDocument();
     expect(
-      global.fetch.mock.calls[global.fetch.mock.calls.length - 1][0]
+      globalThis.fetch.mock.calls[globalThis.fetch.mock.calls.length - 1][0]
     ).toContain("q=35.69%2C139.69");
 
     // Typing an invalid city directly and clicking Search shows error without wiping Tokyo
-    await userEvent.type(combobox, "InvalidCity");
-    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    await user.type(combobox, "InvalidCity");
+    await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "No matching location found."
@@ -255,13 +257,15 @@ describe("WeatherView App", () => {
     });
 
     // Clicking Refresh after an error recovers by refreshing the last valid city (Tokyo)
-    await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
-    expect(await screen.findByText("Last Updated: 2026-12-08 02:30")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(
+      await screen.findByText("Last Updated: 2026-12-08 02:30")
+    ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   test("Input component handles null initial searchCity without React warnings", () => {
-    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     render(
       <WeatherProvider>
         <Input />

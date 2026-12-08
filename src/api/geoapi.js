@@ -1,4 +1,8 @@
-const RAPID_API_KEY = process.env.REACT_APP_RAPID_API_KEY;
+const RAPID_API_KEY =
+  import.meta.env.REACT_APP_RAPID_API_KEY ??
+  (typeof process !== "undefined"
+    ? process.env?.REACT_APP_RAPID_API_KEY
+    : undefined);
 
 /**
  * Returns true only when a non-placeholder RapidAPI key is configured.
